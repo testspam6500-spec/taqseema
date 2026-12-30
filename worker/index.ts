@@ -1,10 +1,10 @@
-import {POST} from "../app/api/game/route";
+import {handleGame} from "../app/api/game/route";
 
 declare const ASSETS: Record<string,{type:string;body:string;etag:string}>;
 export default {
   async fetch(request:Request,env:Cloudflare.Env) {
     const {pathname} = new URL(request.url);
-    if(pathname==="/api/game" && request.method==="POST")return POST(request,env);
+    if(pathname==="/api/game")return handleGame(request,env);
     if(request.method!=="GET" && request.method!=="HEAD") return new Response(null,{status:405});
     if(!Object.hasOwn(ASSETS,pathname))return new Response("Not found",{status:404});
     const asset=ASSETS[pathname];

@@ -21,8 +21,10 @@ export type Game = {
   average:number|null; ratings:number;
 };
 export type Archive = Pick<Match,"field"|"round"|"starts"|"zone"|"photo"|"blue"|"white">;
-export function dayText(starts:number, timeZone:string) {
-  return new Intl.DateTimeFormat("ar-EG-u-nu-latn",{weekday:"long",day:"numeric",month:"long",timeZone}).format(starts);
+export function dayText(starts:number, timeZone:string, showYear=true) {
+  return new Intl.DateTimeFormat("ar-EG-u-nu-latn",{
+    weekday:"long",day:"numeric",month:"long",year:showYear?"numeric":undefined,timeZone
+  }).format(starts);
 }
 export function hourText(starts:number, timeZone:string) {
   return new Intl.DateTimeFormat("ar-EG-u-nu-latn",{hour:"numeric",minute:"2-digit",hour12:true,timeZone}).format(starts);

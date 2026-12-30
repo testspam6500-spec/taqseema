@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { CalendarDays, Plus, Monitor } from "lucide-react";
-import { isPreview, readRecent } from "./client";
+import { CalendarDays, Plus } from "lucide-react";
+import { readRecent } from "./client";
 import { dayText, hourText } from "./shared";
 import Booking from "./booking";
 import MatchPage from "./match";
@@ -38,6 +38,5 @@ export default function Home() {
       {!recent&&<a className="history-link" href="?mine"><CalendarDays size={19}/>مبارياتي</a>}
     </header>
     <main>{squad?<MatchPage id={squad}/>:recent?<Recent/>:<Booking/>}</main>
-    {isPreview&&!squad&&<p className="preview-note"><Monitor/>معاينة تفاعلية · التصويت على جهازك فقط</p>}
   </div>
 }

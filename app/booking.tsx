@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type MouseEvent } from "react";
 import { CalendarDays, CalendarPlus, ChevronDown, Clock3, Link2, MapPin, Shuffle, SlidersHorizontal } from "lucide-react";
-import { call, isPreview, managerKey, problem, readRecent } from "./client";
+import { call, managerKey, problem, readRecent } from "./client";
 import { dayText, fields, hourText, jokes, localDay, plusDays, type Game } from "./shared";
 import { Banner } from "./design";
 
@@ -41,7 +41,7 @@ export default function Booking({previous,cancel}:{previous?:Game;cancel?:()=>vo
       if(prior) {
         await call(id,"next",{round:prior.round,draft});
       } else {
-        if(!isPreview) localStorage.setItem(managerKey(id),crypto.randomUUID());
+        localStorage.setItem(managerKey(id),crypto.randomUUID());
         await call(id,"create",{title:title.trim()||defaultTitle,draft});
       }
       location.replace("?g="+id);
@@ -64,7 +64,7 @@ export default function Booking({previous,cancel}:{previous?:Game;cancel?:()=>vo
       <div className="when">
         <label>اليوم والتاريخ
           <div className="picker control">
-            <span aria-hidden="true"><CalendarDays/>{date?dayText(+new Date(date+"T12:00"),zone):"اختار اليوم"}</span>
+            <span aria-hidden="true"><CalendarDays/>{date?dayText(+new Date(date+"T12:00"),zone,false):"اختار اليوم"}</span>
             <input aria-label="اليوم والتاريخ" type="date" min={localDay(today)} max={max} required value={date} onClick={openPicker} onChange={e=>setDate(e.target.value)}/>
           </div>
         </label>
@@ -90,7 +90,7 @@ export default function Booking({previous,cancel}:{previous?:Game;cancel?:()=>vo
       {error&&<div role="alert" className="error">{error}</div>}
       <button className="primary" disabled={busy}>{prior?<CalendarPlus/>:<Link2/>}{busy?"جاري الحفظ…":prior?"تجديد الموعد بنفس الرابط":"إنشاء رابط التصويت"}</button>
       {prior?<button type="button" className="text-btn center" onClick={cancel}>إلغاء</button>:
-        <p className="note">الرابط لتنسيق الماتش. أكّد الحجز مع الملعب بنفسك.</p>}
+        <p className="note">التصويت من غير حساب. أكّد الحجز مع الملعب بنفسك.</p>}
     </form>
   </section>
 }

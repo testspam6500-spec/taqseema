@@ -1,6 +1,14 @@
 import type { Game } from "./shared";
 import { previewRequest } from "./preview";
-export const isPreview = process.env.PAGES_PREVIEW === "yes";
+const api = process.env.GAME_API || "/api/game";
+
+// Old bookmarks can still open their original local demo. Never upload demo votes.
+function legacyDemo() {
+  const id = new URLSearchParams(location.search).get("g");
+  try { return !!id && !!localStorage.getItem("taqseema.preview."+id) }
+  catch { return false }
+}
+export const isPreview = legacyDemo();
 type Recent = {id:string; title:string; field:string; starts:number; zone:string; photo:number};
 export const managerKey = (id:string) => "taqseema.captain."+id;
 export const recentKey = isPreview?"taqseema.preview.recents":"taqseema.recents";
@@ -25,13 +33,21 @@ export async function call<T>(squad:string, action:string, body:Record<string,un
   if(isPreview) return previewRequest(squad,action,body) as T;
   let payload;
   try {
-    payload=JSON.stringify({squad,action,player:playerKey(),admin:localStorage.getItem(managerKey(squad)) || undefined,...body});
+    const needsAdmin=["create","read","next","score"].includes(action);
+    const admin=needsAdmin ? localStorage.getItem(managerKey(squad)) || undefined : undefined;
+    payload=JSON.stringify({squad,action,player:playerKey(),admin,...body});
   } catch {throw Error("فعّل تخزين المتصفح عشان نحفظ تصويتك ونميّز جهازك.")}
-  const r = await fetch("/api/game",{method:"POST",headers:{"Content-Type":"application/json"},body:payload})
-    .catch(()=>{throw Error("الاتصال اتقطع. اتأكد من الإنترنت وجرّب تاني.")});
-  const parsed = await r.json().catch(()=>{throw Error("تعذّر تحميل البيانات. جرّب تاني.")});
-  if(!r.ok) throw Error((parsed as {error?:string}).error||"حصل خطأ. جرّب تاني.");
-  return parsed as T;
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),14000);
+  try {
+    const r = await fetch(api,{
+      method:"POST",headers:{"Content-Type":"application/json"},body:payload,
+      credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:controller.signal
+    }).catch(()=>{throw Error("تعذّر الاتصال. اتأكد من الإنترنت وجرّب تاني.")});
+    const parsed = await r.json().catch(()=>{throw Error("تعذّر تحميل البيانات. جرّب تاني.")});
+    if(!r.ok) throw Error((parsed as {error?:string}).error||"حصل خطأ. جرّب تاني.");
+    return parsed as T;
+  } finally {clearTimeout(timeout)}
 }
 export const gameLink = (id:string) => new URL("?g="+encodeURIComponent(id),location.href).href;
 export function problem(err:unknown) {return err instanceof Error?err.message:"حصل خطأ، جرّب تاني."}

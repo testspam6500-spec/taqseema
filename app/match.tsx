@@ -92,7 +92,7 @@ function Records({id,select}:{id:string;select:(num:number)=>void}) {
   return <div>
     {list.map(m=><button className="archive-item" key={m.round} onClick={()=>select(m.round)}>
       <img src={"./field-"+m.photo+".webp"} alt=""/>
-      <div><b>{m.field}</b><small>{dayText(m.starts,m.zone)} {new Date(m.starts).toLocaleDateString("ar-EG-u-nu-latn",{timeZone:m.zone,year:"numeric"})} · {hourText(m.starts,m.zone)}</small></div>
+      <div><b>{m.field}</b><small>{dayText(m.starts,m.zone)} · {hourText(m.starts,m.zone)}</small></div>
       <span>{m.blue===null?"التصويت مفتوح":m.blue+" – "+m.white}</span>
     </button>)}
     {err&&<p className="error">{err}</p>}
@@ -121,13 +121,13 @@ function GameKey({id,manager,restored}:{id:string;manager:boolean;restored:()=>v
 }
 
 function Share({match,title,notify}:{match:Match;title:string;notify:(text:string)=>void}) {
-  const url=isPreview?new URL("?new",location.href).href:gameLink(match.squad);
-  const message=isPreview?"جرّب واجهة تقسيمة ⚽":title+" ⚽\n"+match.field+" · "+dayText(match.starts,match.zone)+" · "+hourText(match.starts,match.zone)+"\n"+
+  if(isPreview) return <a className="primary" href="?new">إنشاء مباراة مشتركة</a>;
+  const url=gameLink(match.squad);
+  const message=title+" ⚽\n"+match.field+" · "+dayText(match.starts,match.zone)+" · "+hourText(match.starts,match.zone)+"\n"+
     (match.blue===null?"مين جاي؟ صوّت باسمك هنا":"شوف النتيجة وقيّم الملعب");
-  return <div className={isPreview?"share preview-share":"share"}>
-    {isPreview&&<p>رابط المعاينة ما بيشاركش بيانات الماتش.</p>}
-    <button className="primary" onClick={()=>void copy(url,()=>notify(isPreview?"تم نسخ رابط المعاينة":"تم نسخ رابط الشلّة"))}>
-      <Copy/>{isPreview?"نسخ رابط المعاينة":"نسخ الرابط"}
+  return <div className="share">
+    <button className="primary" onClick={()=>void copy(url,()=>notify("تم نسخ رابط الشلّة"))}>
+      <Copy/>نسخ الرابط
     </button>
     <a className="whatsapp" target="_blank" rel="noopener noreferrer" href={"https://wa.me/?text="+encodeURIComponent(message+"\n"+url)}><MessageCircle/>واتساب</a>
   </div>
@@ -142,6 +142,7 @@ export default function MatchPage({id}:{id:string}) {
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   const sequence=useRef(0);
+  const lastRemembered=useRef(0);
   const timer=useRef<number>(0);
   function notify(msg:string) {
     setMessage(msg);window.clearTimeout(timer.current);
@@ -154,7 +155,10 @@ export default function MatchPage({id}:{id:string}) {
       if(seq!==sequence.current)return;
       setGame(data);setOffline(false);
       if(!silent)setError("");
-      if(!page && !silent) remember(data);
+      if(!page && (!silent || data.match.round!==lastRemembered.current)){
+        remember(data);
+        lastRemembered.current=data.match.round;
+      }
     } catch(e) {
       if(seq!==sequence.current)return;
       if(silent)setOffline(true);else setError(problem(e));
@@ -203,6 +207,7 @@ export default function MatchPage({id}:{id:string}) {
   return <section className="card match-card">
     <Banner caption={time}>{match.field}</Banner>
     <div className="content stack">
+      {isPreview&&<p className="note">دي معاينة قديمة على جهازك بس. <a href="?new">ابدأ مباراة مشتركة</a></p>}
       {title!=="ماتش الشلّة"&&<h2 className="team">{title}</h2>}
       {zoneDiff&&<p className="note">بتوقيت <bdi>{match.zone}</bdi>. عندك {dayText(match.starts,localZone)}، {hourText(match.starts,localZone)}.</p>}
       {old&&<button className="soft" onClick={()=>select()}>عرض آخر ماتش</button>}

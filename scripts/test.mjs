@@ -3,12 +3,37 @@ import {randomUUID} from "node:crypto";
 import {localDb} from "./local-db.mjs";
 import worker from "../dist/server/index.js";
 const DB=localDb();
+const pages="https://testspam6500-spec.github.io";
+const endpoint="https://test.invalid/api/game";
+async function preflight(origin,requested="POST"){
+  return worker.fetch(new Request(endpoint,{method:"OPTIONS",headers:{
+    origin,"sec-fetch-site":"cross-site","access-control-request-method":requested,
+    "access-control-request-headers":"content-type"
+  }}),{DB});
+}
+const pre=await preflight(pages);
+assert.equal(pre.status,204);
+assert.equal(pre.headers.get("access-control-allow-origin"),pages);
+assert.equal(pre.headers.get("access-control-allow-headers"),"Content-Type");
+assert.equal(pre.headers.get("access-control-allow-credentials"),null);
+assert.equal((await preflight(pages,"DELETE")).status,405);
+const other=pages+".invalid";
+assert.equal((await preflight(other)).status,403);
+for(const [origin,site,status] of [[other,"cross-site",403],["null","cross-site",403],["https://test.invalid","same-origin",400]]){
+  const res=await worker.fetch(new Request(endpoint,{method:"POST",headers:{
+    origin,"sec-fetch-site":site,"content-type":"application/json"
+  },body:"{}"}),{DB});
+  assert.equal(res.status,status);
+  assert.equal(res.headers.get("access-control-allow-origin"),null);
+}
 const squad=randomUUID(),admin=randomUUID();
 const captain={player:randomUUID(),admin},a={player:randomUUID()},b={player:randomUUID()},c={player:randomUUID()};
 const draft={field:"ملعب الورد",photo:3,starts:Date.now()+86400000,zone:"Asia/Amman",capacity:10,joke:0};
 async function api(user,action,payload={},code=200){
- const req=new Request("https://test.invalid/api/game",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({squad,...user,action,...payload})});
+ const req=new Request(endpoint,{method:"POST",headers:{"content-type":"application/json",origin:pages,"sec-fetch-site":"cross-site"},body:JSON.stringify({squad,...user,action,...payload})});
  const response=await worker.fetch(req,{DB});
+ assert.equal(response.headers.get("access-control-allow-origin"),pages);
+ assert.equal(response.headers.get("cache-control"),"private, no-store");
  const data=await response.json();
  assert.equal(response.status,code,action+" "+JSON.stringify(data));
  return data;

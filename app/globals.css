@@ -20,8 +20,6 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 5%,#e2ebff,trans
 body::before,body::after{content:"";position:fixed;pointer-events:none;z-index:-1;opacity:.6;width:32vw;aspect-ratio:1;border-radius:50%;border:2px solid #e2e9f6;box-shadow:0 0 0 68px #f1f5fc,0 0 0 70px #e2e9f6}
 body::before{right:-19vw;top:-13vw}
 body::after{left:-20vw;bottom:-12vw}
-.preview-note{font-size:.875rem;display:flex;align-items:center;gap:7px;justify-content:center;margin:16px auto 0;color:#586987;font-weight:600}
-.preview-note svg{width:16px;height:16px}
 .row,.bar a,.primary,.soft,.whatsapp,.text-btn,summary,.picker span,.choices button,.answer b,.archive-item,.privacy{display:flex;align-items:center;gap:9px}
 .between{justify-content:space-between}
 .bar{padding:0 2px 18px}
@@ -38,11 +36,8 @@ body::after{left:-20vw;bottom:-12vw}
 .kickoff,.kickoff>span{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .kickoff{gap:6px 16px;text-shadow:0 1px 5px #071531}
 .match-card .banner{background-image:linear-gradient(270deg,#07183ccc 0%,#07183c99 49%,transparent 66%),url(./match.webp)}
-.share.preview-share{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:stretch;gap:10px}
-.preview-share p{grid-column:1/-1;color:var(--muted);font-size:.9rem;text-align:center}
-.preview-share .primary{font-size:1rem}
 .poll+.banter{margin-top:0}
-.kickoff>span{white-space:nowrap}
+.kickoff>span{max-width:100%;flex-wrap:nowrap}
 .kickoff svg{height:17px;width:17px;color:#ceff54}
 .booking-card .banner h1{font-size:clamp(1.65rem,6.3vw,2.65rem);letter-spacing:-.035em}
 .banner em{font-style:normal;color:#ceff54;display:inline-block;position:relative}
@@ -159,7 +154,7 @@ dialog::backdrop{background:#0a183b73;backdrop-filter:blur(3px)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:960px){body::before,body::after{display:none}}
 @media(max-width:560px){
-  .history-link{padding:6px 12px;border-radius:11px}.preview-note{font-size:.82rem}
+  .history-link{padding:6px 12px;border-radius:11px}
   .match-card .banner p{max-width:68%}.kickoff{gap:3px 10px;font-size:.94rem}
   .kickoff svg{width:15px;height:15px}
   .manage{gap:6px;padding-top:16px}
@@ -182,8 +177,6 @@ dialog::backdrop{background:#0a183b73;backdrop-filter:blur(3px)}
   .picker{padding:10px}.picker span{font-size:.93rem;gap:6px}.picker svg{width:18px}
   .choices{gap:8px}.choices button{font-size:.98rem;flex-direction:column;gap:2px;padding:8px 2px}
   .share>*{padding-inline:6px;font-size:.98rem;gap:6px;min-height:49px}
-  .preview-share p{padding:0;min-height:0;font-size:.875rem}
-  .preview-share .primary{font-size:.93rem}
   .privacy,.note,.banter{font-size:.88rem}.privacy svg{width:16px}
   .booking .note{margin-top:-4px}
   .archive-item img{width:46px;height:48px}.archive-item>span{font-size:.86rem}
@@ -196,8 +189,8 @@ dialog::backdrop{background:#0a183b73;backdrop-filter:blur(3px)}
   .content{padding:17px 12px}.picker{padding-inline:6px}.picker span{font-size:.89rem}.picker svg{display:none}
   .privacy{font-size:.84rem}.privacy svg{display:none}
   .booking-card .banner h1{font-size:1.48rem}.match-card .banner h1{font-size:1.3rem}
-  .kickoff{font-size:.9rem}.preview-note{font-size:.79rem}.score .goals{font-size:1.8rem;gap:5px}
-  .choices button,.share>*,.preview-share .primary{font-size:.9rem}
-  .preview-share p{font-size:.84rem;padding:0;min-height:0}.rating button{padding-inline:4px}
+  .kickoff{font-size:.9rem}.score .goals{font-size:1.8rem;gap:5px}
+  .choices button,.share>*{font-size:.9rem}
+  .rating button{padding-inline:4px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

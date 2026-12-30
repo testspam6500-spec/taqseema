@@ -142,9 +142,36 @@ async function processGame(data: RequestData, env: Cloudflare.Env) {
   }
 }
 
-export async function POST(req:Request,env:Cloudflare.Env) {
-  if(!req.headers.get("content-type")?.startsWith("application/json") ||
-     req.headers.get("sec-fetch-site")==="cross-site") return fail("طلب غير صالح.",403);
+// The same Worker serves the original app and the GitHub Pages client.
+// The browser sends no account cookies. Captain and player checks run on every request.
+const pagesOrigin = "https://testspam6500-spec.github.io";
+
+export async function handleGame(req:Request,env:Cloudflare.Env) {
+  const origin = req.headers.get("origin");
+  const pages = origin===pagesOrigin;
+  if(!pages && (req.headers.get("sec-fetch-site")==="cross-site" ||
+      (origin!==null && origin!==new URL(req.url).origin))) {
+    return fail("طلب غير صالح.",403);
+  }
+  if(req.method==="OPTIONS" && pages && req.headers.get("access-control-request-method")==="POST") {
+    return new Response(null,{status:204,headers:{
+      "Access-Control-Allow-Origin":pagesOrigin,
+      "Access-Control-Allow-Methods":"POST",
+      "Access-Control-Allow-Headers":"Content-Type",
+      "Access-Control-Max-Age":"600",
+      "Vary":"Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
+    }});
+  }
+  if(req.method!=="POST")return new Response(null,{status:405,headers:{Allow:"POST, OPTIONS"}});
+  const result = await post(req,env);
+  if(pages)result.headers.set("Access-Control-Allow-Origin",pagesOrigin);
+  result.headers.set("Vary","Origin");
+  return result;
+}
+
+async function post(req:Request,env:Cloudflare.Env) {
+  if(req.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json")
+    return fail("طلب غير صالح.",403);
   if(Number(req.headers.get("content-length"))>4096) return fail("الطلب كبير جدًا.",413);
   const result = input.safeParse(await req.json().catch(()=>null));
   if(!result.success) return fail("راجع البيانات والاسم والموعد وجرّب تاني.");
