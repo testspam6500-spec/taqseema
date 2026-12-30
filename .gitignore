@@ -39,6 +39,8 @@ yarn-error.log*
 
 # Checkout-local tool state
 /.wrangler/
+/supabase/.temp/
+/supabase/.branches/
 /.sites-runtime/
 
 # Workspace scaffolding and publication archives

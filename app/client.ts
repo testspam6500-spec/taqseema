@@ -43,7 +43,10 @@ export async function call<T>(squad:string, action:string, body:Record<string,un
     const r = await fetch(api,{
       method:"POST",headers:{"Content-Type":"application/json"},body:payload,
       credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:controller.signal
-    }).catch(()=>{throw Error("تعذّر الاتصال. اتأكد من الإنترنت وجرّب تاني.")});
+    }).catch(()=>{
+      if(controller.signal.aborted)throw Error("الخادم اتأخّر في الرد. جرّب تاني.");
+      throw Error("تعذّر الاتصال بخادم المباراة. تأكّد من الشبكة وجرّب تاني.");
+    });
     const parsed = await r.json().catch(()=>{throw Error("تعذّر تحميل البيانات. جرّب تاني.")});
     if(!r.ok) throw Error((parsed as {error?:string}).error||"حصل خطأ. جرّب تاني.");
     return parsed as T;

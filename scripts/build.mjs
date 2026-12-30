@@ -4,8 +4,8 @@ import {extname} from "node:path";
 import {createHash} from "node:crypto";
 
 const pages = process.argv.includes("--pages");
-// The Pages build uses the public Worker. Local development uses its own D1 emulator.
-const api = pages ? "https://taqseema-kora-7.sociableaccordion128.chatgpt.site/api/game" : "/api/game";
+// Pages connects directly to the game function. Local development keeps its own database.
+const api = pages ? "https://kjldbrxpsfvjbkuydvrq.supabase.co/functions/v1/game" : "/api/game";
 const cfg = { bundle:true, minify:true, format:"esm", target:"es2022", write:false };
 const client = await build({
   ...cfg, entryPoints:["app/main.tsx"],

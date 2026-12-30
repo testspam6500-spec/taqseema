@@ -1,64 +1,23 @@
-import { z } from "zod";
-
 import { and, asc, avg, count, desc, eq, lt } from "drizzle-orm";
 import { getDb } from "../../../db";
 import { ballots, matches, squads } from "../../../db/schema";
-import { jokes, voteOptions, type Game } from "../../shared";
+import type { Game } from "../../shared";
+import { denied, fail, handleGame as dispatch, json, normalizeName, stale, type RequestData } from "./protocol";
 
-const code = z.string().uuid();
-const label = (max:number) => z.string().trim().min(1).max(max)
-  .refine(v => /[\p{L}\p{N}]/u.test(v) && !/[\p{Cc}\p{Cf}<>]/u.test(v))
-  .transform(v => v.normalize("NFC").replace(/\s+/g," "));
-const draft = z.object({
-  field:label(55), photo:z.number().int().min(0).max(3),
-  starts:z.number().int().positive().safe(),
-  zone:z.string().min(1).max(60).refine(timeZone=>{
-    try {new Intl.DateTimeFormat("ar",{timeZone});return true} catch {return false}
-  }),
-  capacity:z.number().int().min(4).max(30),
-  joke:z.number().int().min(0).max(jokes.length-1)
-});
-const round = z.number().int().positive().max(1000000);
-const goal = z.number().int().min(0).max(99);
-const input = z.intersection(
-  z.object({squad:code,player:code,admin:code.optional()}),
-  z.discriminatedUnion("action",[
-    z.object({action:z.literal("create"),title:label(32),draft}),
-    z.object({action:z.literal("next"),round,draft}),
-    z.object({action:z.literal("read"),round:round.optional()}),
-    z.object({action:z.literal("archive"),before:round.optional()}),
-    z.object({action:z.literal("vote"),round,name:label(30),answer:z.enum(voteOptions)}),
-    z.object({action:z.literal("score"),round,blue:goal,white:goal}),
-    z.object({action:z.literal("rate"),round,rating:z.number().int().min(1).max(5)})
-  ])
-);
-
-const json = (value:unknown,status=200) => Response.json(value,{status,headers:{"Cache-Control":"private, no-store"}});
-const fail = (error:string,status=400) => json({error},status);
-async function fingerprint(value:string) {
-  const digest = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
+export function handleGame(req:Request,env:Cloudflare.Env) {
+  return dispatch(req, data=>processGame(data,env));
 }
-type RequestData = z.infer<typeof input>;
 
-async function processGame(data: RequestData, env: Cloudflare.Env) {
-  const db = getDb(env);
-  const {squad} = data;
-  const player = await fingerprint(squad + "/player/" + data.player);
-  const admin = data.admin ? await fingerprint(squad + "/admin/" + data.admin) : null;
-  const denied = () => fail("إدارة الماتش متاحة للكابتن بس.",403);
-  const stale = () => fail("حالة الماتش اتغيّرت. افتح آخر ماتش وجرّب تاني.",409);
-  if (data.action==="create" || data.action==="next") {
-    if(!admin) return denied();
-    const delay = data.draft.starts - Date.now();
-    if(delay<=0 || delay>367*86400000) return fail("اختار موعد جاي خلال السنة الجاية.");
-    if (data.action==="create") {
-      await db.batch([
-        db.insert(squads).values({id:squad,title:data.title,manager:admin}),
-        db.insert(matches).values({...data.draft,squad,round:1})
-      ]);
-      return json({ok:true},201);
-    }
+async function processGame(data:RequestData,env:Cloudflare.Env) {
+  const db=getDb(env);
+  const {squad,player,admin}=data;
+  if(data.action==="create") {
+    if(!admin)return denied();
+    await db.batch([
+      db.insert(squads).values({id:squad,title:data.title,manager:admin}),
+      db.insert(matches).values({...data.draft,squad,round:1})
+    ]);
+    return json({ok:true},201);
   }
 
   const [team] = await db.select().from(squads).where(eq(squads.id,squad));
@@ -102,8 +61,7 @@ async function processGame(data: RequestData, env: Cloudflare.Env) {
     }
     case "vote": {
       if(!open) return stale();
-      const key = data.name.normalize("NFKC").toLowerCase().replace(/[\u0640\p{M}\s]/gu,"");
-      if(!key) return fail("اكتب اسمك الأول يا نجم.");
+      const key = normalizeName(data.name);
       // Test the round again inside the write so a late vote can't land after the score.
       const result = await env.DB!.prepare(`
         INSERT INTO ballots (squad,round,member,name,normalized,answer,created)
@@ -139,48 +97,5 @@ async function processGame(data: RequestData, env: Cloudflare.Env) {
         voters, counts, ratings, average:ratings?Math.round(sum*10/ratings)/10:null};
       return json(game);
     }
-  }
-}
-
-// The same Worker serves the original app and the GitHub Pages client.
-// The browser sends no account cookies. Captain and player checks run on every request.
-const pagesOrigin = "https://testspam6500-spec.github.io";
-
-export async function handleGame(req:Request,env:Cloudflare.Env) {
-  const origin = req.headers.get("origin");
-  const pages = origin===pagesOrigin;
-  if(!pages && (req.headers.get("sec-fetch-site")==="cross-site" ||
-      (origin!==null && origin!==new URL(req.url).origin))) {
-    return fail("طلب غير صالح.",403);
-  }
-  if(req.method==="OPTIONS" && pages && req.headers.get("access-control-request-method")==="POST") {
-    return new Response(null,{status:204,headers:{
-      "Access-Control-Allow-Origin":pagesOrigin,
-      "Access-Control-Allow-Methods":"POST",
-      "Access-Control-Allow-Headers":"Content-Type",
-      "Access-Control-Max-Age":"600",
-      "Vary":"Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
-    }});
-  }
-  if(req.method!=="POST")return new Response(null,{status:405,headers:{Allow:"POST, OPTIONS"}});
-  const result = await post(req,env);
-  if(pages)result.headers.set("Access-Control-Allow-Origin",pagesOrigin);
-  result.headers.set("Vary","Origin");
-  return result;
-}
-
-async function post(req:Request,env:Cloudflare.Env) {
-  if(req.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json")
-    return fail("طلب غير صالح.",403);
-  if(Number(req.headers.get("content-length"))>4096) return fail("الطلب كبير جدًا.",413);
-  const result = input.safeParse(await req.json().catch(()=>null));
-  if(!result.success) return fail("راجع البيانات والاسم والموعد وجرّب تاني.");
-  try {
-    return await processGame(result.data,env);
-  } catch(error) {
-    if(/unique constraint failed: ballots/i.test(String(error)))
-      return fail("الاسم ده موجود. زوّد لقبك عشان نعرفك.",409);
-    if(/unique constraint failed/i.test(String(error))) return fail("الماتش ده اتسجّل قبل كده.",409);
-    return fail("مش قادرين نحفظ أو نحمّل البيانات دلوقتي. جرّب تاني.",500);
   }
 }

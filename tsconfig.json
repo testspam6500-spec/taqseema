@@ -4,5 +4,5 @@
     "jsx":"react-jsx","noEmit":true,"skipLibCheck":true,"strict":true,
     "types":["@cloudflare/workers-types","node"]
   },
-  "include":["app","db","worker","cloudflare-env.d.ts"]
+  "include":["app","db","worker","supabase/functions","cloudflare-env.d.ts"]
 }

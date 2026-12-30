@@ -155,7 +155,7 @@ export default function MatchPage({id}:{id:string}) {
       const data=await call<Game>(id,"read",{round:page});
       if(seq!==sequence.current)return;
       setGame(data);setOffline(false);
-      if(!silent)setError("");
+      if(!silent || !lastRemembered.current)setError("");
       if(!page && (!silent || data.match.round!==lastRemembered.current)){
         remember(data);
         lastRemembered.current=data.match.round;
