@@ -6,7 +6,9 @@ export const jokes = [
   "اللي يضيّع بلنتي عليه العصير 🧃",
   "هنجري ورا الكورة وننسى الهموم ⚽",
 ];
-export const answers = { yes: "جاي", maybe: "يمكن", no: "مش جاي" } as const;
+export const voteOptions = ["yes","no"] as const;
+// Older matches can contain a third response. Preserve those records in the archive.
+export const answers = { yes: "جاي", no: "مش جاي", maybe: "يمكن" } as const;
 export type Answer = keyof typeof answers;
 export type Draft = {
   field: string; photo: number; starts: number; zone: string; capacity: number; joke: number;

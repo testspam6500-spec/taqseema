@@ -13,8 +13,10 @@ const client = await build({
 });
 const css = await transform(readFileSync("app/globals.css","utf8"),{loader:"css",minify:true});
 const files = new Map(readdirSync("public").map(file=>[file,readFileSync("public/"+file)]));
-const version=createHash("sha256").update(client.outputFiles[0].contents).digest("hex").slice(0,12);
-const html=readFileSync("app/index.html","utf8").replace('src="./app.js"',`src="./app.js?v=${version}"`);
+const version=createHash("sha256").update(client.outputFiles[0].contents).update(css.code).digest("hex").slice(0,12);
+const html=readFileSync("app/index.html","utf8")
+  .replace('src="./app.js"',`src="./app.js?v=${version}"`)
+  .replace('href="./app.css"',`href="./app.css?v=${version}"`);
 files.set("index.html",Buffer.from(html));
 files.set("app.js",client.outputFiles[0].contents);
 files.set("app.css",Buffer.from(css.code));

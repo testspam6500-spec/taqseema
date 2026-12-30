@@ -3,18 +3,18 @@ import { CalendarDays, CalendarPlus, Check, Clock3, Copy, Ellipsis, History, Key
 import Booking from "./booking";
 import { Banner, Modal } from "./design";
 import { call, copy, gameLink, isPreview, managerKey, problem, remember } from "./client";
-import { answers, dayText, hourText, jokes, type Answer, type Archive, type Game, type Match } from "./shared";
+import { answers, dayText, hourText, jokes, voteOptions, type Answer, type Archive, type Game, type Match } from "./shared";
 
 type Panel = "key"|"more"|"browse"|"score"|"next"|null;
 type Mutation = (action:string,data:Record<string,unknown>,msg:string)=>Promise<void>;
-const options=Object.keys(answers) as Answer[];
-const icons={yes:"⚽",maybe:"🤔",no:"🛋️"};
+const archiveAnswers=Object.keys(answers) as Answer[];
+const icons={yes:"⚽",no:"🛋️"};
 
 function Poll({game,change,busy}:{game:Game;change:Mutation;busy:boolean}) {
   const [name,setName]=useState(game.me?.name??localStorage.getItem("taqseema.name")??"");
   const nameInput=useRef<HTMLInputElement>(null);
-  const [editing,setEditing]=useState(!game.me);
-  async function vote(answer:Answer) {
+  const [editing,setEditing]=useState(!game.me || game.me.answer==="maybe");
+  async function vote(answer:typeof voteOptions[number]) {
     if(busy||!name.trim())return;
     try {
       await change("vote",{name,answer},"");
@@ -28,7 +28,7 @@ function Poll({game,change,busy}:{game:Game;change:Mutation;busy:boolean}) {
     <label>نازل تلعب؟
       <div className="field-input"><UserRound/><input ref={nameInput} className="control" autoComplete="given-name" aria-label="اسمك" placeholder="اكتب اسمك" required maxLength={30} value={name} onChange={e=>setName(e.target.value)}/></div>
     </label>
-    <div className="choices">{options.map(k=><button key={k} disabled={busy} type="button" aria-label={answers[k]} aria-pressed={game.me?.answer===k} className={k}
+    <div className="choices">{voteOptions.map(k=><button key={k} disabled={busy} type="button" aria-label={answers[k]} aria-pressed={game.me?.answer===k} className={k}
       onClick={()=>{
         const input=nameInput.current!;
         if(!name.trim()){input.focus();input.setCustomValidity("اكتب اسمك الأول");input.reportValidity();input.setCustomValidity("");return}
@@ -42,7 +42,8 @@ function Poll({game,change,busy}:{game:Game;change:Mutation;busy:boolean}) {
 
 function Roster({game}:{game:Game}) {
   const {voters,counts,match}=game;
-  if(!voters?.length)return null;
+  const options=match.blue===null ? voteOptions : archiveAnswers;
+  if(!voters || !options.some(key=>counts[key]>0))return null;
   return <section className="roster">
     <h2>الحضور المؤكّد <span>{counts.yes} من {match.capacity}</span></h2>
     <progress aria-label="عدد الحاضرين" max={match.capacity} value={Math.min(counts.yes,match.capacity)}/>

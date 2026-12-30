@@ -3,7 +3,7 @@ import { z } from "zod";
 import { and, asc, avg, count, desc, eq, lt } from "drizzle-orm";
 import { getDb } from "../../../db";
 import { ballots, matches, squads } from "../../../db/schema";
-import { jokes, type Game } from "../../shared";
+import { jokes, voteOptions, type Game } from "../../shared";
 
 const code = z.string().uuid();
 const label = (max:number) => z.string().trim().min(1).max(max)
@@ -27,7 +27,7 @@ const input = z.intersection(
     z.object({action:z.literal("next"),round,draft}),
     z.object({action:z.literal("read"),round:round.optional()}),
     z.object({action:z.literal("archive"),before:round.optional()}),
-    z.object({action:z.literal("vote"),round,name:label(30),answer:z.enum(["yes","maybe","no"])}),
+    z.object({action:z.literal("vote"),round,name:label(30),answer:z.enum(voteOptions)}),
     z.object({action:z.literal("score"),round,blue:goal,white:goal}),
     z.object({action:z.literal("rate"),round,rating:z.number().int().min(1).max(5)})
   ])

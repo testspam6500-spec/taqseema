@@ -96,7 +96,7 @@ summary svg,.text-btn svg,.privacy svg{width:18px;height:18px}
 .match-card .content{padding-bottom:14px}
 .match-card .manage+footer{margin-top:-10px}
 .poll{gap:15px}.poll label{font-size:1.15rem}
-.choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.choices{gap:11px}
 .yes{--color:#087348;--bg:#e4f9ed;--stroke:#bfead3}
 .maybe{--color:#89580c;--bg:#fff6dc;--stroke:#f5e5b1}
 .no{--color:#b0363d;--bg:#ffedef;--stroke:#ffd3d5}
